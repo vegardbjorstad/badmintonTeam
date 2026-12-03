@@ -6,6 +6,7 @@ import Btn from "../components/Btn";
 import Card from "../components/Card";
 import Label from "../components/Label";
 import ScoreBig from "../components/ScoreBig";
+import { buildRatings, winProbability } from "../logic/expected";
 
 // ── MatchChoiceModal ──────────────────────────────────────────────────────────
 
@@ -263,6 +264,13 @@ export default function Session({
 
   const h2h = currentMatch ? findLastH2H(currentMatch.team1, currentMatch.team2) : null;
   const isSingles = currentMatch?.match_type === "singles";
+
+  // Forventet resultat for kampen som er satt opp, basert på hele historikken (ikke slettede økter)
+  const forecast = currentMatch ? (() => {
+    const liveSessions = (allSessions || []).filter(s => !s.deleted_at);
+    const ratings = buildRatings(allMatches || [], liveSessions);
+    return Math.round(winProbability(ratings, currentMatch.team1, currentMatch.team2) * 100);
+  })() : null;
 
   return (
     <>
@@ -537,6 +545,16 @@ export default function Session({
           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 13, color: "#475569", letterSpacing: "0.1em" }}>VS</span>
           <div style={{ flex: 1, height: 1, background: "#1e3a5f" }} />
         </div>
+
+        {/* FORVENTET RESULTAT */}
+        {forecast !== null && (
+          <div style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", marginBottom: 14 }}>
+            Forventet:{" "}
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, color: "#f97316" }}>{forecast}%</span>
+            {" · "}
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, color: "#6366f1" }}>{100 - forecast}%</span>
+          </div>
+        )}
 
         {/* LAG 2 */}
         <Card style={{ marginBottom: 14 }}>
