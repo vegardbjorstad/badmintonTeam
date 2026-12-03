@@ -197,6 +197,14 @@ export default function Stats({
                           kl. {fmtTime(s.created_at)}
                         </div>
                       )}
+                      <span style={{
+                        marginLeft: "auto", fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800,
+                        fontSize: 11, letterSpacing: "0.08em", padding: "2px 8px", borderRadius: 6,
+                        color: s.locked ? "#f59e0b" : "#64748b",
+                        border: `1px solid ${s.locked ? "#b45309" : "#334155"}`,
+                      }}>
+                        {s.locked ? "🔒 LÅST" : "🔓 ÅPEN"}
+                      </span>
                     </div>
                     <div style={{ fontSize: 13, color: "#64748b" }}>
                       {s.matchCount} kamper &nbsp;·&nbsp; {s.participantIds.length} spillere
