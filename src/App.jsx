@@ -293,9 +293,13 @@ export default function App() {
   }
 
   async function handleEndSession() {
-    const ok = await sess.endSession();
-    if (ok) setScreen(null);
+  const endedSession = await sess.endSession();
+  if (endedSession) {
+    setActiveTab("stats");
+    setDetailSession(endedSession);
+    setScreen(null);
   }
+}
 
   async function handleLogout() {
     await auth.logout();

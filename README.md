@@ -27,7 +27,6 @@ Components for visuelle elementer
 BackEnd sikkerhet
 Device security registrering eller innlogging? 
 hvis innlogg: lage brukere og passord
-Implementering av sesonger og total??
 Handicap?
 gui refinement
 
