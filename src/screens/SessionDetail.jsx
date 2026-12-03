@@ -28,6 +28,7 @@ export default function SessionDetail({
   computeStats,
   softDeleteSession,
   setScreen,
+  onEditMatch,
 }) {
   const [matchType, setMatchType] = useState("doubles");
 
@@ -135,9 +136,10 @@ export default function SessionDetail({
               return (
                 <div
                   key={m.id}
+                  onClick={() => onEditMatch?.(m)}
                   style={{
                     display: "grid", gridTemplateColumns: "1fr auto 1fr",
-                    alignItems: "center", padding: "12px 16px", gap: 8,
+                    alignItems: "center", padding: "12px 16px", gap: 8, cursor: "pointer",
                     borderBottom: i < activeMatches.length - 1 ? "1px solid #1e293b" : "none",
                   }}
                 >

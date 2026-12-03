@@ -22,6 +22,7 @@ import SessionDetail from "./screens/SessionDetail";
 import "./styles/layout.css";
 import { computeFunStats } from "./logic/funStats";
 import DailyStatsPopup from "./components/DailyStatsPopup";
+import MatchEditModal from "./components/MatchEditModal";
 
 // ── Bottom Tab Bar ────────────────────────────────────────────────────────────
 
@@ -107,7 +108,7 @@ export default function App() {
   const [activeTab, setActiveTab]         = useState("session"); // default tab
   const [screen, setScreen]               = useState(null);      // "session" | "sessionDetail" | null
   const [statsTab, setStatsTab]           = useState("total");
-  const [detailSession, setDetailSession] = useState(null);
+  const [detailSessionId, setDetailSessionId] = useState(null);
 
   const [showDailyStats, setShowDailyStats] = useState(false);
   const handleCloseDailyStats = () => {
@@ -292,22 +293,18 @@ export default function App() {
     if (ok) setScreen("session");
   }
 
-  const [pendingSessionId, setPendingSessionId] = useState(null);
+  const [editingMatch, setEditingMatch] = useState(null);
 
-  useEffect(() => {
-    if (!pendingSessionId) return;
-    const s = sess.sessionList.find((x) => x.id === pendingSessionId);
-    if (s) {
-      setDetailSession(s);
-      setPendingSessionId(null);
-    }
-  }, [pendingSessionId, sess.sessionList]);
+  // Økta hentes fra sessionList via ID, så den oppdateres når loadAll() kjører
+  const detailSession = detailSessionId
+    ? sess.sessionList.find((s) => s.id === detailSessionId) ?? null
+    : null;
 
   async function handleEndSession() {
     const endedId = await sess.endSession();
     if (endedId) {
       setActiveTab("stats");
-      setPendingSessionId(endedId);
+      setDetailSessionId(endedId);
       setScreen(null);
     }
   }
@@ -451,6 +448,16 @@ export default function App() {
         <DailyStatsPopup stats={funStats} onClose={handleCloseDailyStats} />
       )}
 
+      {editingMatch && (
+        <MatchEditModal
+          match={editingMatch}
+          playerName={playerName}
+          onClose={() => setEditingMatch(null)}
+          onSave={(t1, t2) => sess.updateMatchScore(editingMatch.id, t1, t2)}
+          onDelete={() => sess.deleteMatch(editingMatch.id)}
+        />
+      )}
+
       {/* Header */}
       <div style={{
         background: "linear-gradient(135deg,#1e3a5f 0%,#0f172a 100%)",
@@ -516,7 +523,7 @@ export default function App() {
           allMatches={sess.allMatches}
           players={players}
           playerName={playerName}
-          setDetailSession={setDetailSession}
+          setDetailSession={(s) => setDetailSessionId(s.id)}
           setScreen={setScreen}
           restoreSession={sess.restoreSession}
           hideSession={sess.hideSession}
@@ -530,9 +537,10 @@ export default function App() {
           computeStats={computeStats}
           softDeleteSession={async (id) => {
             await sess.softDeleteSession(id);
-            setDetailSession(null);
+            setDetailSessionId(null);
           }}
-          setScreen={() => setDetailSession(null)}
+          setScreen={() => setDetailSessionId(null)}
+          onEditMatch={setEditingMatch}
         />
       )}
 

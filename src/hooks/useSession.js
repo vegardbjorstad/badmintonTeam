@@ -87,7 +87,9 @@ export function useSession(players, club) {
     return true;
   }
 
- async function endSession() {
+  // Det som skjer når man avslutter en økt. Returnerer ID-en til den avsluttede økta,
+  // slik at App kan gå til statistikken for økta.
+  async function endSession() {
     setShowEndConfirm(false);
     const endedSession = session; // ta vare på økta før state nulles
     await supabase.from("sessions")
@@ -97,7 +99,7 @@ export function useSession(players, club) {
     setSession(null); setCurrentMatch(null);
     setSessionMatches([]); setMatchHistory([]); setCheckedIn([]);
     showToast("Økt avsluttet ✓", "success");
-    return endedSession.id; // i stedet for endedSession
+    return endedSession.id;
   }
 
   async function saveMatch(activePlayers) {
@@ -105,14 +107,14 @@ export function useSession(players, club) {
     const { team1, team2 } = currentMatch;
     const winner = score.t1 > score.t2 ? 1 : 2;
     setLoading(true);
-    
-const { data: savedMatch, error } = await supabase.from("matches").insert({
-  session_id: session.id, match_number: matchNumber, club_id: club.id,
-  team1_p1: team1[0], team1_p2: team1[1] ?? null,
-  team2_p1: team2[0], team2_p2: team2[1] ?? null,
-  score_team1: score.t1, score_team2: score.t2, winner,
-  match_type: currentMatch.match_type || "doubles",
-}).select().single();
+
+    const { data: savedMatch, error } = await supabase.from("matches").insert({
+      session_id: session.id, match_number: matchNumber, club_id: club.id,
+      team1_p1: team1[0], team1_p2: team1[1] ?? null,
+      team2_p1: team2[0], team2_p2: team2[1] ?? null,
+      score_team1: score.t1, score_team2: score.t2, winner,
+      match_type: currentMatch.match_type || "doubles",
+    }).select().single();
 
     if (error || !savedMatch) { setLoading(false); showToast("Feil ved lagring", "error"); return; }
     if (currentMatch.sitting.length > 0) {
@@ -128,7 +130,7 @@ const { data: savedMatch, error } = await supabase.from("matches").insert({
     const newHistory = [...matchHistory, { team1, team2, match_type: currentMatch.match_type || "doubles" }];
     setMatchHistory(newHistory);
     setMatchNumber((n) => n + 1);
-   setLastSavedMatch({ team1, team2, match_type: currentMatch.match_type || "doubles" });
+    setLastSavedMatch({ team1, team2, match_type: currentMatch.match_type || "doubles" });
     showToast("Kamp lagret ✓", "success");
     setCurrentMatch(null);
     setPostMatchChoice("post"); // vis valg etter kamp
@@ -150,6 +152,27 @@ const { data: savedMatch, error } = await supabase.from("matches").insert({
     const relevantHistory = newHistory.filter(m => (m.match_type || "doubles") === matchType);
     setCurrentMatch(generateNextMatch(activePlayers, relevantHistory, waitingQueue, matchType));
     setScore({ t1: 0, t2: 0 });
+  }
+
+  async function updateMatchScore(matchId, t1, t2) {
+    if (t1 === t2 || t1 < 0 || t2 < 0) { showToast("Ugyldig resultat", "error"); return false; }
+    const winner = t1 > t2 ? 1 : 2;
+    const { error } = await supabase.from("matches")
+      .update({ score_team1: t1, score_team2: t2, winner })
+      .eq("id", matchId);
+    if (error) { showToast("Kunne ikke oppdatere kampen", "error"); return false; }
+    await loadAll();
+    showToast("Kamp oppdatert ✓", "success");
+    return true;
+  }
+
+  async function deleteMatch(matchId) {
+    await supabase.from("match_pauses").delete().eq("match_id", matchId);
+    const { error } = await supabase.from("matches").delete().eq("id", matchId);
+    if (error) { showToast("Kunne ikke slette kampen", "error"); return false; }
+    await loadAll();
+    showToast("Kamp slettet ✓", "info");
+    return true;
   }
 
  function discardMatch(activePlayers) {
@@ -352,6 +375,7 @@ function chooseRevenge() {
     lastSavedMatch,
     loadAll,
     startSession, endSession,
+    updateMatchScore, deleteMatch,
     saveMatch, undoLast,
     chooseAutoMatch, setManualMatch, chooseRevenge,
     addPlayerToOngoingSession,
