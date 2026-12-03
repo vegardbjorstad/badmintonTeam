@@ -219,6 +219,7 @@ export default function Session({
   setManualMatch,
   chooseRevenge,
   onAddNewPlayer,
+  onEditMatch,
 }) {
   const [showZeroModal, setShowZeroModal] = useState(false);
   const [pendingMatchType, setPendingMatchType] = useState("doubles");
@@ -644,15 +645,15 @@ export default function Session({
 
         {/* KAMP-LOGG */}
         <Card style={{ marginBottom: 14, padding: "14px 16px" }}>
-          <Label>KAMPER DENNE ØKTEN ({sessionMatches.length})</Label>
+          <Label>KAMPER DENNE ØKTEN ({sessionMatches.length}) — trykk for å redigere</Label>
           {sessionMatches.length === 0 && (
             <div style={{ color: "#64748b", paddingTop: 8 }}>Ingen kamper ennå</div>
           )}
           {[...sessionMatches].reverse().map((m, i) => {
             const isSinglesMatch = m.match_type === "singles";
             return (
-              <div key={m.id ?? i} style={{
-                display: "grid", gridTemplateColumns: "1fr auto 1fr",
+              <div key={m.id ?? i} onClick={() => onEditMatch?.(m)} style={{
+                display: "grid", gridTemplateColumns: "1fr auto 1fr", cursor: "pointer",
                 alignItems: "center", padding: "8px 0",
                 borderBottom: i < sessionMatches.length - 1 ? "1px solid #1e293b" : "none",
                 fontSize: 13, color: "#94a3b8", gap: 8,

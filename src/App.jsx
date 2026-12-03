@@ -392,6 +392,15 @@ export default function App() {
     <div>
       <Toast toast={sess.toast} />
       {sess.showEndConfirm && <EndConfirmModal />}
+      {editingMatch && (
+        <MatchEditModal
+          match={editingMatch}
+          playerName={playerName}
+          onClose={() => setEditingMatch(null)}
+          onSave={(t1, t2) => sess.updateMatchScore(editingMatch.id, t1, t2)}
+          onDelete={() => sess.deleteMatch(editingMatch.id)}
+        />
+      )}
       <Session
         currentMatch={sess.currentMatch}
         matchNumber={sess.matchNumber}
@@ -432,6 +441,7 @@ export default function App() {
           await loadPlayers();
           sess.addPlayerToOngoingSession(data.id, name, activePlayers);
         }}
+        onEditMatch={setEditingMatch}
       />
     </div>
   );
