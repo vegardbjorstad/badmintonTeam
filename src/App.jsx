@@ -551,6 +551,7 @@ export default function App() {
           }}
           setScreen={() => setDetailSessionId(null)}
           onEditMatch={setEditingMatch}
+          lockSession={(id) => sess.lockSession(id)}
         />
       )}
 

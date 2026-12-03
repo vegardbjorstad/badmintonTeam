@@ -29,8 +29,10 @@ export default function SessionDetail({
   softDeleteSession,
   setScreen,
   onEditMatch,
+  lockSession,
 }) {
   const [matchType, setMatchType] = useState("doubles");
+  const [confirmLock, setConfirmLock] = useState(false);
 
   if (!detailSession) return null;
 
@@ -74,7 +76,8 @@ export default function SessionDetail({
           <div style={{ width: 36 }} />
         </div>
 
-        {/* Slett-knapp */}
+        {/* Slett-knapp (skjules når økta er låst) */}
+        {!ds.locked && (
         <button
           onClick={() => softDeleteSession(ds.id)}
           style={{
@@ -86,6 +89,30 @@ export default function SessionDetail({
         >
           🗑 SLETT ØKT
         </button>
+        )}
+
+        {/* Lås-knapp: to trykk for å bekrefte. Låst økt kan ikke redigeres eller slettes i appen. */}
+        {ds.locked ? (
+          <div style={{ marginBottom: 16, fontSize: 13, color: "#f59e0b", fontWeight: 700, letterSpacing: "0.06em" }}>
+            🔒 ØKTEN ER LÅST
+          </div>
+        ) : (
+          <button
+            onClick={async () => {
+              if (!confirmLock) { setConfirmLock(true); return; }
+              setConfirmLock(false);
+              await lockSession(ds.id);
+            }}
+            style={{
+              background: "none", border: "2px solid #b45309", borderRadius: 10,
+              color: "#f59e0b", padding: "6px 14px", marginBottom: 16, marginLeft: 8,
+              cursor: "pointer", fontFamily: "'Barlow Condensed',sans-serif",
+              fontWeight: 700, fontSize: 13, letterSpacing: "0.06em",
+            }}
+          >
+            {confirmLock ? "🔒 TRYKK IGJEN FOR Å LÅSE" : "🔒 LÅS ØKT"}
+          </button>
+        )}
 
         {/* Oppsummerings-kort */}
         <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
@@ -136,10 +163,10 @@ export default function SessionDetail({
               return (
                 <div
                   key={m.id}
-                  onClick={() => onEditMatch?.(m)}
+                  onClick={() => !ds.locked && onEditMatch?.(m)}
                   style={{
                     display: "grid", gridTemplateColumns: "1fr auto 1fr",
-                    alignItems: "center", padding: "12px 16px", gap: 8, cursor: "pointer",
+                    alignItems: "center", padding: "12px 16px", gap: 8, cursor: ds.locked ? "default" : "pointer",
                     borderBottom: i < activeMatches.length - 1 ? "1px solid #1e293b" : "none",
                   }}
                 >
