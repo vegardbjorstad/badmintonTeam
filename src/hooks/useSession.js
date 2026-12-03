@@ -87,8 +87,9 @@ export function useSession(players, club) {
     return true;
   }
 
-  async function endSession() {
+ async function endSession() {
     setShowEndConfirm(false);
+    const endedSession = session; // ta vare på økta før state nulles
     await supabase.from("sessions")
       .update({ note: `Avsluttet – ${sessionMatches.length} kamper` })
       .eq("id", session.id);
@@ -96,7 +97,7 @@ export function useSession(players, club) {
     setSession(null); setCurrentMatch(null);
     setSessionMatches([]); setMatchHistory([]); setCheckedIn([]);
     showToast("Økt avsluttet ✓", "success");
-    return true;
+    return endedSession;
   }
 
   async function saveMatch(activePlayers) {
@@ -251,20 +252,7 @@ function chooseRevenge() {
     showToast("Økt flyttet til arkiv", "warning");
   }
 
-// Det som skjer når man avslutter en økt - når økta avsluttes går vi til statistikk for økta
 
-async function endSession() {
-  setShowEndConfirm(false);
-  const endedSession = session; // ta vare på referansen før state nulles
-  await supabase.from("sessions")
-    .update({ note: `Avsluttet – ${sessionMatches.length} kamper` })
-    .eq("id", session.id);
-  await loadAll();
-  setSession(null); setCurrentMatch(null);
-  setSessionMatches([]); setMatchHistory([]); setCheckedIn([]);
-  showToast("Økt avsluttet ✓", "success");
-  return endedSession; // i stedet for true
-}
 
   // ── Skjul økt fra arkiv (data beholdes i DB) ───────────────────────────
   async function hideSession(sessionId) {
