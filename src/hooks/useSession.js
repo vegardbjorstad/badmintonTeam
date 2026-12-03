@@ -157,19 +157,46 @@ export function useSession(players, club) {
   async function updateMatchScore(matchId, t1, t2) {
     if (t1 === t2 || t1 < 0 || t2 < 0) { showToast("Ugyldig resultat", "error"); return false; }
     const winner = t1 > t2 ? 1 : 2;
-    const { error } = await supabase.from("matches")
+    const { data, error } = await supabase.from("matches")
       .update({ score_team1: t1, score_team2: t2, winner })
-      .eq("id", matchId);
-    if (error) { showToast("Kunne ikke oppdatere kampen", "error"); return false; }
+      .eq("id", matchId)
+      .select();
+    // Uten .select() og denne sjekken ser en blokkert UPDATE (RLS) ut som suksess
+    if (error || !data || data.length === 0) {
+      console.error("updateMatchScore feilet", error, data);
+      showToast("Kunne ikke lagre endringen i databasen", "error");
+      return false;
+    }
     await loadAll();
     showToast("Kamp oppdatert ✓", "success");
     return true;
   }
 
+  // Låser en økt i historikken: kamper kan ikke lenger redigeres og økta kan ikke slettes i appen.
+  // Krever kolonnen sessions.locked (boolean, default false) i Supabase.
+  async function lockSession(sessionId) {
+    const { data, error } = await supabase.from("sessions")
+      .update({ locked: true })
+      .eq("id", sessionId)
+      .select();
+    if (error || !data || data.length === 0) {
+      console.error("lockSession feilet", error, data);
+      showToast("Kunne ikke låse økten", "error");
+      return false;
+    }
+    await loadAll();
+    showToast("Økt låst 🔒", "success");
+    return true;
+  }
+
   async function deleteMatch(matchId) {
     await supabase.from("match_pauses").delete().eq("match_id", matchId);
-    const { error } = await supabase.from("matches").delete().eq("id", matchId);
-    if (error) { showToast("Kunne ikke slette kampen", "error"); return false; }
+    const { data, error } = await supabase.from("matches").delete().eq("id", matchId).select();
+    if (error || !data || data.length === 0) {
+      console.error("deleteMatch feilet", error, data);
+      showToast("Kunne ikke slette kampen i databasen", "error");
+      return false;
+    }
     await loadAll();
     showToast("Kamp slettet ✓", "info");
     return true;
@@ -375,7 +402,7 @@ function chooseRevenge() {
     lastSavedMatch,
     loadAll,
     startSession, endSession,
-    updateMatchScore, deleteMatch,
+    updateMatchScore, deleteMatch, lockSession,
     saveMatch, undoLast,
     chooseAutoMatch, setManualMatch, chooseRevenge,
     addPlayerToOngoingSession,
