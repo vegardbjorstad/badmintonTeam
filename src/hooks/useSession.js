@@ -97,7 +97,7 @@ export function useSession(players, club) {
     setSession(null); setCurrentMatch(null);
     setSessionMatches([]); setMatchHistory([]); setCheckedIn([]);
     showToast("Økt avsluttet ✓", "success");
-    return endedSession;
+    return endedSession.id; // i stedet for endedSession
   }
 
   async function saveMatch(activePlayers) {

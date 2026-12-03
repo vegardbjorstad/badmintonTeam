@@ -292,14 +292,25 @@ export default function App() {
     if (ok) setScreen("session");
   }
 
+  const [pendingSessionId, setPendingSessionId] = useState(null);
+
+  useEffect(() => {
+    if (!pendingSessionId) return;
+    const s = sess.sessionList.find((x) => x.id === pendingSessionId);
+    if (s) {
+      setDetailSession(s);
+      setPendingSessionId(null);
+    }
+  }, [pendingSessionId, sess.sessionList]);
+
   async function handleEndSession() {
-  const endedSession = await sess.endSession();
-  if (endedSession) {
-    setActiveTab("stats");
-    setDetailSession(endedSession);
-    setScreen(null);
+    const endedId = await sess.endSession();
+    if (endedId) {
+      setActiveTab("stats");
+      setPendingSessionId(endedId);
+      setScreen(null);
+    }
   }
-}
 
   async function handleLogout() {
     await auth.logout();
